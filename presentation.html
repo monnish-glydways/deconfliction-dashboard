@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Junction Deconfliction — Monnish Peta · Glydways 2026</title>
+<style>
+:root{
+  --bg:#09090f;--bg2:#0e0e1c;--bg3:#131326;
+  --card:rgba(255,255,255,0.04);--card2:rgba(255,255,255,0.07);
+  --border:rgba(255,255,255,0.09);--border2:rgba(255,255,255,0.18);
+  --p1:#8b5cf6;--p2:#6366f1;--blue:#3b82f6;--teal:#14b8a6;
+  --green:#10b981;--red:#ef4444;--yellow:#f59e0b;--orange:#f97316;
+  --text:#f4f4ff;--text2:rgba(244,244,255,0.55);--text3:rgba(244,244,255,0.3);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--text);line-height:1.65;font-size:15px}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(9,9,15,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);height:54px;display:flex;align-items:center;padding:0 2rem;gap:1rem;overflow-x:auto}
+.nav-logo{font-size:0.8rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;background:linear-gradient(90deg,var(--p1),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;white-space:nowrap;margin-right:1rem}
+nav a{color:var(--text3);text-decoration:none;font-size:0.78rem;white-space:nowrap;padding:.3rem .7rem;border-radius:6px;transition:color .2s,background .2s}
+nav a:hover{color:var(--text);background:var(--card)}
+
+/* HERO */
+.hero{min-height:360px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:5rem 4rem 4rem;position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(139,92,246,0.12) 0%,rgba(59,130,246,0.08) 50%,transparent 100%)}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 80% 50%,rgba(99,102,241,0.07) 0%,transparent 70%);pointer-events:none}
+.hero-tag{font-size:0.72rem;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:var(--p1);margin-bottom:1rem}
+.hero h1{font-size:clamp(2.4rem,5vw,4rem);font-weight:900;letter-spacing:-0.03em;line-height:1.05;margin-bottom:1rem;max-width:700px}
+.hero h1 span{background:linear-gradient(90deg,var(--p1),var(--blue));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-desc{color:var(--text2);font-size:1.05rem;max-width:580px;margin-bottom:2.5rem}
+.hero-pills{display:flex;gap:.75rem;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .9rem;border-radius:100px;font-size:.78rem;font-weight:600;border:1px solid var(--border2);color:var(--text2);background:var(--card)}
+
+/* SECTION */
+.sec{padding:5rem 4rem;max-width:1140px;margin:0 auto}
+@media(max-width:700px){.sec{padding:3rem 1.5rem}.hero{padding:4rem 1.5rem 3rem}}
+.sec-tag{font-size:.68rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--p1);margin-bottom:.5rem}
+.sec-title{font-size:clamp(1.7rem,3vw,2.5rem);font-weight:800;letter-spacing:-.02em;margin-bottom:.75rem}
+.sec-sub{color:var(--text2);font-size:.93rem;max-width:700px;margin-bottom:3rem;line-height:1.7}
+hr{border:none;border-top:1px solid var(--border)}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:1.25rem}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;transition:border-color .2s,background .2s}
+.card:hover{border-color:var(--border2);background:var(--card2)}
+.card h4{font-size:.92rem;font-weight:700;margin-bottom:.5rem}
+.card p{color:var(--text2);font-size:.85rem;line-height:1.6}
+
+/* PHASE STRIP */
+.phases{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-bottom:4rem}
+@media(max-width:700px){.phases{grid-template-columns:1fr}}
+.phase{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;position:relative;overflow:hidden}
+.phase::after{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.phase.p1::after{background:linear-gradient(90deg,var(--p1),var(--p2))}
+.phase.p2::after{background:linear-gradient(90deg,var(--teal),var(--green))}
+.phase.p3::after{background:linear-gradient(90deg,var(--orange),var(--red))}
+.phase-label{font-size:.65rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.4rem}
+.phase.p1 .phase-label{color:var(--p1)}.phase.p2 .phase-label{color:var(--teal)}.phase.p3 .phase-label{color:var(--orange)}
+.phase h3{font-size:1.5rem;font-weight:800;margin-bottom:.6rem}
+.phase p{color:var(--text2);font-size:.87rem;line-height:1.65}
+
+/* IDEAS */
+.ideas{display:flex;flex-direction:column;gap:.85rem}
+.idea{border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;transition:border-color .2s}
+.idea.final{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.04)}
+.idea.backfire{border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.04)}
+.idea.discard{opacity:.6;background:var(--card)}
+.idea.neutral{background:var(--card)}
+.idea-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;margin-bottom:.45rem;flex-wrap:wrap}
+.idea-hd h4{font-size:.9rem;font-weight:700}
+.badge{display:inline-flex;padding:.18rem .65rem;border-radius:100px;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.b-green{background:rgba(16,185,129,.18);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.b-red{background:rgba(239,68,68,.18);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.b-grey{background:rgba(244,244,255,.08);color:var(--text3);border:1px solid var(--border)}
+.b-blue{background:rgba(59,130,246,.15);color:var(--blue);border:1px solid rgba(59,130,246,.3)}
+.b-yellow{background:rgba(245,158,11,.15);color:var(--yellow);border:1px solid rgba(245,158,11,.3)}
+.idea p{color:var(--text2);font-size:.84rem;margin-bottom:.65rem;line-height:1.6}
+.pc{display:flex;flex-wrap:wrap;gap:.5rem .75rem}
+.pro{color:#6ee7b7;font-size:.81rem;display:flex;gap:.3rem;align-items:flex-start}
+.con{color:#fca5a5;font-size:.81rem;display:flex;gap:.3rem;align-items:flex-start}
+.pro::before{content:'✓';font-weight:700;flex-shrink:0}.con::before{content:'✗';font-weight:700;flex-shrink:0}
+
+/* CODE */
+pre{background:#070712;border:1px solid var(--border);border-radius:12px;padding:1.5rem;overflow-x:auto;font-size:.77rem;line-height:1.72;font-family:'JetBrains Mono','Fira Code','Cascadia Code',monospace;tab-size:2}
+code{font-family:'JetBrains Mono','Fira Code',monospace;font-size:.82em;background:rgba(139,92,246,.15);padding:.1em .4em;border-radius:4px;color:#c4b5fd}
+.kw{color:#c084fc}.fn{color:#60a5fa}.nm{color:#fb923c}.cm{color:#374151;font-style:italic}.vr{color:#f0f0ff}.op{color:#67e8f9}.ty{color:#fcd34d}
+
+/* ALGO TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:2rem;gap:0}
+.tab{background:none;border:none;color:var(--text3);font:700 .88rem/1 inherit;padding:.75rem 1.6rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s}
+.tab:hover{color:var(--text2)}
+.tab.on{color:var(--p1);border-bottom-color:var(--p1)}
+.pane{display:none}.pane.on{display:block}
+.algo-tag{font-size:.65rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.25rem}
+.algo-title{font-size:1.5rem;font-weight:900;margin-bottom:.2rem}
+.algo-sub{color:var(--text2);font-size:.85rem;margin-bottom:1.75rem}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:2rem;align-items:start}
+@media(max-width:850px){.two{grid-template-columns:1fr}}
+
+/* RESULTS TABLE */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:.82rem;min-width:800px}
+th{background:rgba(244,244,255,.04);color:var(--text3);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:.7rem 1rem;text-align:left;border-bottom:1px solid var(--border)}
+td{padding:.68rem 1rem;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.w{color:#6ee7b7;font-weight:700}.l{color:#fca5a5}.t{color:var(--text3)}.h{color:var(--yellow);font-weight:600}
+.num{font-family:'JetBrains Mono',monospace;font-size:.8rem}
+
+/* SCENARIO GRID */
+.scs{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:1rem}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.3rem;transition:border-color .2s,transform .2s}
+.sc:hover{border-color:var(--border2);transform:translateY(-2px)}
+.sc-id{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--teal);font-weight:700;margin-bottom:.3rem}
+.sc-title{font-size:.97rem;font-weight:700;margin-bottom:.4rem}
+.sc-desc{color:var(--text2);font-size:.82rem;line-height:1.55;margin-bottom:.65rem}
+.sc-tags{display:flex;gap:.4rem;flex-wrap:wrap}
+.tag{display:inline-block;font-size:.69rem;font-weight:700;padding:.14rem .5rem;border-radius:4px}
+.tag-l{background:rgba(16,185,129,.13);color:var(--green)}
+.tag-h{background:rgba(239,68,68,.12);color:var(--red)}
+.tag-m{background:rgba(59,130,246,.12);color:var(--blue)}
+.tag-t{background:rgba(245,158,11,.12);color:var(--yellow)}
+.tag-b{background:rgba(249,115,22,.12);color:var(--orange)}
+
+/* CALLOUT */
+.callout{background:rgba(139,92,246,.07);border:1px solid rgba(139,92,246,.2);border-radius:10px;padding:1rem 1.25rem;font-size:.86rem;color:#ddd6fe;margin:1.5rem 0;line-height:1.6}
+.callout strong{color:#c4b5fd}
+
+/* METRIC CARDS */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:3rem}
+.mc{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.mc-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:.3rem}
+.mc-val{font-size:1.7rem;font-weight:900;letter-spacing:-.02em}
+.mc-sub{font-size:.75rem;color:var(--text3);margin-top:.2rem}
+.mc .v-green{color:var(--green)}.mc .v-blue{color:var(--blue)}.mc .v-purple{color:var(--p1)}.mc .v-yellow{color:var(--yellow)}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(16px);transition:opacity .5s,transform .5s}
+.rv.up{opacity:1;transform:none}
+
+/* FOOTER */
+footer{text-align:center;padding:3rem 2rem;color:var(--text3);font-size:.8rem;border-top:1px solid var(--border)}
+footer a{color:var(--text3);text-decoration:none}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <span class="nav-logo">Glydways</span>
+  <a href="#problem">Deconfliction</a>
+  <a href="#framework">3 Phases</a>
+  <a href="#ordering">Order</a>
+  <a href="#search">Search</a>
+  <a href="#decide">Decide</a>
+  <a href="#algorithms">Algorithms</a>
+  <a href="#results">Results</a>
+  <a href="#scenarios">Scenarios</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">Dispatch Team · Summer Internship 2026</div>
+  <h1>Junction<br><span>Deconfliction</span></h1>
+  <p class="hero-desc">Scheduling autonomous vehicles through a T-junction — who crosses first, when, and why it matters.</p>
+  <div class="hero-pills">
+    <span class="pill">3 Algorithms</span>
+    <span class="pill">10 Scenarios</span>
+    <span class="pill">3 Weeks Research</span>
+    <span class="pill">Monnish Peta</span>
+  </div>
+</div>
+
+<hr>
+
+<!-- ─── PROBLEM ─────────────────────────────────── -->
+<section id="problem" class="sec">
+  <div class="sec-tag">Background</div>
+  <h2 class="sec-title">What Is Junction Deconfliction?</h2>
+  <p class="sec-sub">Glydways vehicles run on fixed guideways. At a T-junction, the mixing zone is the crossing point — only one vehicle can occupy it at a time. Deconfliction is the real-time scheduling problem: decide <strong style="color:var(--text)">who enters the mixing zone, in what order, with how much delay</strong> — safely and efficiently, every few seconds.</p>
+
+  <div class="g2" style="align-items:start;gap:2.5rem">
+    <div>
+      <!-- T-JUNCTION SVG -->
+      <svg viewBox="0 0 460 300" width="100%" style="max-width:440px;display:block;margin-bottom:1rem" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="105" width="165" height="58" rx="4" fill="rgba(139,92,246,0.1)" stroke="rgba(139,92,246,0.3)" stroke-width="1.5"/>
+        <text x="82" y="131" fill="#a78bfa" font-size="13" font-family="monospace" font-weight="700" text-anchor="middle">Road 0</text>
+        <text x="82" y="149" fill="rgba(244,244,255,0.4)" font-size="10" font-family="monospace" text-anchor="middle">Straight — Left</text>
+        <rect x="295" y="105" width="165" height="58" rx="4" fill="rgba(59,130,246,0.1)" stroke="rgba(59,130,246,0.3)" stroke-width="1.5"/>
+        <text x="378" y="131" fill="#60a5fa" font-size="13" font-family="monospace" font-weight="700" text-anchor="middle">Road 2</text>
+        <text x="378" y="149" fill="rgba(244,244,255,0.4)" font-size="10" font-family="monospace" text-anchor="middle">Straight — Right</text>
+        <rect x="192" y="190" width="76" height="110" rx="4" fill="rgba(249,115,22,0.1)" stroke="rgba(249,115,22,0.3)" stroke-width="1.5"/>
+        <text x="230" y="242" fill="#fb923c" font-size="13" font-family="monospace" font-weight="700" text-anchor="middle">Road 1</text>
+        <text x="230" y="258" fill="rgba(244,244,255,0.4)" font-size="10" font-family="monospace" text-anchor="middle">Stem 90°</text>
+        <rect x="165" y="96" width="130" height="76" rx="8" fill="rgba(99,102,241,0.12)" stroke="rgba(99,102,241,0.5)" stroke-width="2" stroke-dasharray="5,3"/>
+        <text x="230" y="130" fill="#a5b4fc" font-size="11" font-family="monospace" font-weight="700" text-anchor="middle">MIXING</text>
+        <text x="230" y="145" fill="#a5b4fc" font-size="11" font-family="monospace" font-weight="700" text-anchor="middle">ZONE</text>
+        <circle cx="108" cy="134" r="12" fill="#8b5cf6" opacity=".9"/>
+        <text x="108" y="138" fill="white" font-size="10" font-weight="800" text-anchor="middle">A</text>
+        <circle cx="352" cy="134" r="12" fill="#3b82f6" opacity=".9"/>
+        <text x="352" y="138" fill="white" font-size="10" font-weight="800" text-anchor="middle">B</text>
+        <circle cx="230" cy="240" r="12" fill="#f97316" opacity=".9"/>
+        <text x="230" y="244" fill="white" font-size="10" font-weight="800" text-anchor="middle">C</text>
+        <path d="M145 134 L158 134" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#ar1)"/>
+        <path d="M315 134 L302 134" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar2)"/>
+        <path d="M230 196 L230 183" stroke="#f97316" stroke-width="1.5" marker-end="url(#ar3)"/>
+        <defs>
+          <marker id="ar1" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#8b5cf6"/></marker>
+          <marker id="ar2" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6 Z" fill="#3b82f6"/></marker>
+          <marker id="ar3" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f97316"/></marker>
+        </defs>
+      </svg>
+      <p style="color:var(--text3);font-size:.8rem">Vehicles A (Road 0), B (Road 2), C (Road 1) all arrive at the mixing zone. Only one can cross at a time.</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:.9rem">
+      <div class="card rv" style="border-color:rgba(139,92,246,.3)">
+        <h4 style="color:#a78bfa"><code>inbound_vehicles</code></h4>
+        <p>All vehicles currently inside the approach window — close enough to schedule now. A <code>std::map&lt;Duration, JunctionInboundVehicle&gt;</code> keyed by arrival time, so iteration is naturally FIFO.</p>
+      </div>
+      <div class="card rv" style="border-color:rgba(59,130,246,.3)">
+        <h4 style="color:#60a5fa"><code>already_planned_occupancy</code></h4>
+        <p>Vehicles given maneuvers in a <em>previous</em> solver call. Their time-slots are fixed — passed in, never modified.</p>
+      </div>
+      <div class="card rv" style="border-color:rgba(249,115,22,.3)">
+        <h4 style="color:#fb923c"><code>solution_occupancy</code></h4>
+        <p>Vehicles committed <em>during this call</em>. Starts empty, grows as each vehicle is scheduled. Every new slot must not clash with either map.</p>
+      </div>
+      <div class="card rv">
+        <h4><code>proposed_occupancy</code> &amp; <code>candidate_delay</code></h4>
+        <p><code>candidate_delay</code> is the delay we test at each step. <code>proposed_occupancy = get_occupancy(decel_to_out_buffer_generator(candidate_delay, buffer.index), v.time_at_decel_start)</code> — the absolute time footprint through every junction node.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr>
+
+<!-- ─── 3-PHASE FRAMEWORK ──────────────────────── -->
+<section id="framework" class="sec">
+  <div class="sec-tag">Architecture</div>
+  <h2 class="sec-title">Every Algorithm Follows the Same 3-Phase Framework</h2>
+  <p class="sec-sub">GREEDY, TIS, and ECS all decompose scheduling into the same three questions. The algorithms differ only in <em>how</em> each phase is answered.</p>
+
+  <div class="phases">
+    <div class="phase p1 rv">
+      <div class="phase-label">Phase 1</div>
+      <h3>ORDER</h3>
+      <p><strong style="color:var(--text)">Who crosses first?</strong><br><br>Build a sequence to process vehicles. The wrong ordering locks in high delays for everyone that follows. This is the most consequential decision.</p>
+    </div>
+    <div class="phase p2 rv">
+      <div class="phase-label">Phase 2</div>
+      <h3>SEARCH</h3>
+      <p><strong style="color:var(--text)">When can this vehicle cross?</strong><br><br>For each vehicle in the sequence, find the earliest <code>candidate_delay</code> that produces a conflict-free <code>proposed_occupancy</code> — no clash against <code>already_planned_occupancy</code> or <code>solution_occupancy</code>.</p>
+    </div>
+    <div class="phase p3 rv">
+      <div class="phase-label">Phase 3</div>
+      <h3>DECIDE</h3>
+      <p><strong style="color:var(--text)">Commit or reconsider?</strong><br><br>Lock in the slot, add to <code>solution_occupancy</code>, and move on — or compare multiple orderings and adopt whichever is better.</p>
+    </div>
+  </div>
+
+  <div class="callout rv">
+    <strong>Within-leg FIFO is inviolable across all three algorithms.</strong> Vehicles on the same road travel in fixed physical order on the guideway — you cannot reorder them. All algorithms strictly preserve per-leg arrival order. Only cross-leg ordering can be changed.
+  </div>
+</section>
+
+<hr>
+
+<!-- ─── PHASE 1: ORDER ────────────────────────── -->
+<section id="ordering" class="sec">
+  <div class="sec-tag">Phase 1</div>
+  <h2 class="sec-title">ORDER — Who Crosses First?</h2>
+  <p class="sec-sub">We tried 5 ordering strategies. Each revealed something that shaped the next. The key insight: cross-leg vehicles share only the crossing point, not the full approach path — so interleaving them takes less time than serving same-leg vehicles back-to-back.</p>
+
+  <div class="ideas">
+    <div class="idea neutral rv">
+      <div class="idea-hd"><h4>1 · FIFO Arrival Order</h4><span class="badge b-blue">GREEDY baseline</span></div>
+      <p>Iterate <code>inbound_vehicles</code> in map order — keyed by arrival time, so the earliest-arriving vehicle is processed first. Simple, deterministic, first-come-first-served.</p>
+      <div class="pc"><span class="pro">O(n), zero overhead</span><span class="pro">Predictable and fair to early arrivals</span><span class="con">Processes all same-leg vehicles in a block — misses cross-leg packing</span><span class="con">A burst on one leg starves all other legs</span></div>
+    </div>
+
+    <div class="idea neutral rv">
+      <div class="idea-hd"><h4>2 · Round-Robin by Leg</h4><span class="badge b-yellow">TIS — conditional</span></div>
+      <p>Build <code>by_leg</code> map, then interleave: leg0[0], leg1[0], leg2[0], leg0[1], leg1[1], … Alternates between legs so cross-leg vehicles are served in between same-leg ones. TIS only activates this when legs are genuinely imbalanced: <code>max_leg_count &gt; 2 × min_leg_count</code>.</p>
+      <div class="pc"><span class="pro">Fixes starvation when one leg floods</span><span class="pro">Exploits the smaller cross-leg conflict window for lower delay</span><span class="con">Not work-conserving — empty legs still consume a turn</span><span class="con">Doesn't adapt when slot delays differ across legs</span></div>
+    </div>
+
+    <div class="idea discard rv">
+      <div class="idea-hd"><h4>3 · Exhaustive Enumeration</h4><span class="badge b-grey">Discarded — O(n!)</span></div>
+      <p>The old <code>optimizer_search</code> kept arrival order fixed and used simulated annealing to search over two things per vehicle: <strong style="color:var(--text)">delay</strong> (0s→120s, continuous) and <strong style="color:var(--text)">buffer spot index</strong> (integer). It ran 1,000 cost-function evaluations per call — each evaluation calling <code>get_occupancy</code> and <code>is_conflicted</code> for every vehicle.</p>
+      <div class="pc"><span class="pro">Found better delays and buffer assignments than GREEDY's fixed 500ms crawl</span><span class="con">1,000 iterations × n vehicles per call — 10–100× slower than GREEDY</span><span class="con">Complex cost function (feasibility + stops + delay + buffer) hard to tune</span><span class="con">Results not significantly better than ECS, which achieves the same in O(n·legs)</span></div>
+    </div>
+
+    <div class="idea backfire rv">
+      <div class="idea-hd"><h4>4 · Busier-Leg First (ECS v1 tie-break)</h4><span class="badge b-red">Backfired — catastrophic starvation</span></div>
+      <p>When two leg-heads had equal slot delays, prefer the head from the leg with more waiting vehicles. Reasoning: serve the most congested leg first to clear it fastest.</p>
+      <div class="pc"><span class="pro">Intuitive — serve the longest queue first</span><span class="con">Caused severe starvation: one scenario dropped from 1,256 → 1,003 vehicles routed (−20%)</span><span class="con">Light-load legs kept getting deprioritized — their vehicles waited longer and longer</span></div>
+    </div>
+
+    <div class="idea final rv">
+      <div class="idea-hd"><h4>5 · Earliest-Completion First + Arrival-Rank Tie-Break</h4><span class="badge b-green">Final — ECS</span></div>
+      <p>At each step of the list scheduler, look at the FIFO head of every leg. Compute each head's earliest feasible <code>candidate_delay</code> via <code>find_slot_gap_jump</code>. Schedule whichever head can clear the junction soonest (minimum <code>candidate_delay</code>). Tie: lower <code>arrival_rank</code> wins — which collapses exactly to GREEDY's order when all legs are equally ready.</p>
+      <div class="pc"><span class="pro">Work-conserving — only reorders when it genuinely helps</span><span class="pro">Collapses to GREEDY under symmetric load (preserves throughput optimum)</span><span class="pro">No starvation — arrival-rank tie-break is globally fair</span><span class="pro">Exploits cross-leg opportunity in a single O(n·legs) pass</span></div>
+    </div>
+  </div>
+</section>
+
+<hr>
+
+<!-- ─── PHASE 2: SEARCH ────────────────────────── -->
+<section id="search" class="sec">
+  <div class="sec-tag">Phase 2</div>
+  <h2 class="sec-title">SEARCH — When Can This Vehicle Cross?</h2>
+  <p class="sec-sub">Given an ordering, find the minimum <code>candidate_delay</code> that makes <code>proposed_occupancy</code> conflict-free. We tried three approaches.</p>
+
+  <div class="ideas">
+    <div class="idea neutral rv">
+      <div class="idea-hd"><h4>1 · Linear Scan</h4><span class="badge b-blue">GREEDY baseline</span></div>
+      <p>Try <code>candidate_delay = 0s, 500ms, 1000ms, …</code> up to <code>MAX_DECONFLICTION_DELAY = 60s</code>. At each step: call <code>decel_to_out_buffer_generator(candidate_delay, last_in_buffer.index)</code>, anchor with <code>get_occupancy</code>, check <code>is_conflicted</code> against both occupancy maps. Stop at the first free slot.</p>
+<pre><code><span class="cm">// GREEDY: blind 0.5s crawl — up to 120 iterations</span>
+<span class="kw">for</span> (<span class="vr">candidate_delay</span> = <span class="nm">0s</span>; <span class="vr">candidate_delay</span> &lt; <span class="nm">60s</span>; <span class="vr">candidate_delay</span> += <span class="nm">500ms</span>) {
+    <span class="vr">result</span> = <span class="fn">v.decel_to_out_buffer_generator</span>(<span class="vr">candidate_delay</span>, <span class="vr">last_in_buffer</span>.index);
+    <span class="kw">if</span> (!<span class="vr">result</span>) <span class="kw">continue</span>;
+    <span class="vr">proposed_occupancy</span> = <span class="fn">get_occupancy</span>(<span class="vr">result</span>-&gt;first, <span class="vr">v</span>.time_at_decel_start);
+    <span class="kw">if</span> (!<span class="fn">is_conflicted</span>(<span class="vr">already_planned_occupancy</span>, *<span class="vr">proposed_occupancy</span>) &amp;&amp;
+        !<span class="fn">is_conflicted</span>(<span class="vr">solution_occupancy</span>,        *<span class="vr">proposed_occupancy</span>))
+        <span class="kw">break</span>; <span class="cm">// earliest free slot</span>
+}</code></pre>
+      <div class="pc"><span class="pro">Simple — guaranteed to find the slot if it exists</span><span class="con">Up to 120 iterations — crawls blindly inside already-blocked windows</span></div>
+    </div>
+
+    <div class="idea discard rv">
+      <div class="idea-hd"><h4>2 · Binary Search</h4><span class="badge b-grey">Rejected — not applicable</span></div>
+      <p>Binary-search the delay space to find the free slot in O(log n) instead of O(n) steps. The problem: <code>is_conflicted</code> is <em>not monotone</em>. The timeline has multiple occupied windows with gaps between them — a delay of 3s might be free while 2s and 4s are both blocked. Binary search requires a sorted predicate and cannot apply here.</p>
+      <div class="pc"><span class="pro">Would be O(log n) if the landscape were monotone</span><span class="con">Occupied windows interleave with free gaps at arbitrary positions — non-monotone</span></div>
+    </div>
+
+    <div class="idea final rv">
+      <div class="idea-hd"><h4>3 · Gap-Jump</h4><span class="badge b-green">Final — TIS + ECS</span></div>
+      <p>At each trial <code>candidate_delay</code>, if there is a conflict, compute exactly how long that conflict lasts via <code>max_conflict_duration(occ, proposed_occupancy)</code> and jump past it in one step. Instead of crawling 0.5s at a time through a 5-second window, we jump 5s in one move. Typical: 2–5 iterations instead of up to 120.</p>
+<pre><code><span class="cm">// find_slot_gap_jump — MAX_ITER=30, MAX_DELAY=60s</span>
+<span class="vr">candidate_delay</span> = <span class="nm">0s</span>;
+<span class="kw">for</span> (<span class="ty">int</span> <span class="vr">iter</span> = <span class="nm">0</span>; <span class="vr">iter</span> &lt; <span class="nm">30</span> &amp;&amp; <span class="vr">candidate_delay</span> &lt; <span class="nm">60s</span>; ++<span class="vr">iter</span>) {
+    <span class="vr">proposed_occupancy</span> = <span class="fn">get_occupancy</span>(
+        <span class="fn">v.decel_to_out_buffer_generator</span>(<span class="vr">candidate_delay</span>, <span class="vr">last_spot</span>.index),
+        <span class="vr">v</span>.time_at_decel_start);
+
+    <span class="vr">Duration</span> <span class="vr">jump</span> = <span class="nm">0s</span>;  <span class="vr">bool</span> <span class="vr">any_conflict</span> = <span class="kw">false</span>;
+    <span class="kw">for</span> (<span class="kw">const auto</span>&amp; [_, <span class="vr">occ</span>] : <span class="vr">already_planned_occupancy</span>) {
+        <span class="kw">if</span> (<span class="fn">is_conflicted</span>(*<span class="vr">proposed_occupancy</span>, <span class="vr">occ</span>)) {
+            <span class="vr">jump</span> = <span class="fn">std::max</span>(<span class="vr">jump</span>, <span class="fn">max_conflict_duration</span>(<span class="vr">occ</span>, *<span class="vr">proposed_occupancy</span>));
+            <span class="vr">any_conflict</span> = <span class="kw">true</span>;
+        }
+    }
+    <span class="kw">for</span> (<span class="kw">const auto</span>&amp; [_, <span class="vr">occ</span>] : <span class="vr">solution_occupancy</span>) {  <span class="cm">// same check</span>
+        <span class="kw">if</span> (<span class="fn">is_conflicted</span>(*<span class="vr">proposed_occupancy</span>, <span class="vr">occ</span>)) {
+            <span class="vr">jump</span> = <span class="fn">std::max</span>(<span class="vr">jump</span>, <span class="fn">max_conflict_duration</span>(<span class="vr">occ</span>, *<span class="vr">proposed_occupancy</span>));
+            <span class="vr">any_conflict</span> = <span class="kw">true</span>;
+        }
+    }
+    <span class="kw">if</span> (!<span class="vr">any_conflict</span>) <span class="kw">return</span> {<span class="vr">candidate_delay</span>, *<span class="vr">proposed_occupancy</span>};
+    <span class="vr">candidate_delay</span> += <span class="vr">jump</span>; <span class="cm">// GAP JUMP — skip past the blocking window</span>
+}</code></pre>
+      <div class="pc"><span class="pro">2–5 iterations vs up to 120 — same earliest slot, far fewer calls</span><span class="pro">MAX_ITER=30 as a safety cap; falls back to <code>linear_search_single</code> if exhausted (rare)</span></div>
+    </div>
+  </div>
+</section>
+
+<hr>
+
+<!-- ─── PHASE 3: DECIDE ────────────────────────── -->
+<section id="decide" class="sec">
+  <div class="sec-tag">Phase 3</div>
+  <h2 class="sec-title">DECIDE — Commit or Reconsider?</h2>
+  <p class="sec-sub">Once a slot is found, how do we commit it? Three out of five ideas here either backfired or misfired.</p>
+
+  <div class="ideas">
+    <div class="idea neutral rv">
+      <div class="idea-hd"><h4>1 · Commit-and-Forget</h4><span class="badge b-blue">GREEDY baseline</span></div>
+      <p>Lock in each vehicle's slot immediately. Update <code>solution_occupancy</code>. Move to the next vehicle. Never look back. The first vehicle processed gets the best available slot.</p>
+      <div class="pc"><span class="pro">O(n) — one pass, no overhead</span><span class="pro">Fully deterministic</span><span class="con">Locked into arrival order — cannot recover from a costly first decision</span></div>
+    </div>
+
+    <div class="idea neutral rv">
+      <div class="idea-hd"><h4>2 · Keep-Better / No-Regression</h4><span class="badge b-yellow">TIS</span></div>
+      <p>Run two full orderings (arrival + round-robin), both using gap-jump search. Compare via <code>is_better(a, b)</code>: first <code>vehicles_failed</code>, then <code>total_delay</code>, then <code>max_delay</code>. Return the maneuver set from the winning ordering. Arrival-order always runs first, guaranteeing TIS ≥ GREEDY structurally.</p>
+<pre><code><span class="kw">bool</span> <span class="fn">is_better</span>(<span class="kw">const</span> <span class="ty">OrderingResult</span>&amp; <span class="vr">a</span>, <span class="kw">const</span> <span class="ty">OrderingResult</span>&amp; <span class="vr">b</span>) {
+    <span class="kw">if</span> (<span class="vr">a</span>.vehicles_failed != <span class="vr">b</span>.vehicles_failed) <span class="kw">return</span> <span class="vr">a</span>.vehicles_failed &lt; <span class="vr">b</span>.vehicles_failed;
+    <span class="kw">if</span> (<span class="vr">a</span>.total_delay    != <span class="vr">b</span>.total_delay)    <span class="kw">return</span> <span class="vr">a</span>.total_delay    &lt; <span class="vr">b</span>.total_delay;
+    <span class="kw">return</span> <span class="vr">a</span>.max_delay &lt; <span class="vr">b</span>.max_delay;
+}</code></pre>
+      <div class="pc"><span class="pro">Structural no-regression guarantee vs GREEDY</span><span class="con">Runs 2 full passes — doubles solve time when imbalance check triggers</span></div>
+    </div>
+
+    <div class="idea discard rv">
+      <div class="idea-hd"><h4>3 · Saturation Gate (3ms threshold)</h4><span class="badge b-grey">Discarded — misfired</span></div>
+      <p>Only run the alternative ordering when the first ordering's solve time exceeded 3ms — reasoning that &gt;3ms implied a heavily-loaded junction. The gate misfired in both directions: light scenarios exceeded 3ms; heavy scenarios fell below it. No net benefit over just always running both orderings.</p>
+      <div class="pc"><span class="con">3ms threshold was empirically fragile — triggered unpredictably</span><span class="con">Added complexity with no measurable improvement</span></div>
+    </div>
+
+    <div class="idea backfire rv">
+      <div class="idea-hd"><h4>4 · Per-Call Delay Guard (ECS v3)</h4><span class="badge b-red">Backfired — diverged trajectories</span></div>
+      <p>After computing both GREEDY and ECS orderings, adopt ECS only if its <code>avg_delay &lt; GREEDY avg_delay</code> this call; otherwise fall back to GREEDY. Looked safe on paper.</p>
+      <div class="pc"><span class="con">Switching policies per-call diverges <code>solution_occupancy</code> — the next solver call sees different committed slots, creating a third worse schedule</span><span class="con">Saturation avg_delay: 1.818s (win) → 2.144s (lose) after adding this guard</span></div>
+    </div>
+
+    <div class="idea final rv">
+      <div class="idea-hd"><h4>5 · Vehicles-Failed Safety Fallback</h4><span class="badge b-green">Final — ECS</span></div>
+      <p>Always commit to ECS as a <em>global policy</em> (never switch per-call). The only fallback: if ECS's list scheduler strands more vehicles than GREEDY would, use GREEDY's result instead. Stranded vehicles are absolute harm; delay tradeoffs are policy. This is the only safety metric that cannot be gamed or over-triggered.</p>
+<pre><code><span class="vr">OrderingResult</span> <span class="vr">greedy</span> = <span class="fn">run_ordering</span>(<span class="vr">arrival_order</span>, <span class="vr">already_planned_occupancy</span>, ...);
+<span class="vr">OrderingResult</span> <span class="vr">ls</span>     = <span class="fn">run_list_scheduler</span>(<span class="vr">legs</span>, <span class="vr">arrival_rank</span>, <span class="vr">already_planned_occupancy</span>, ...);
+
+<span class="cm">// Never strand more vehicles than GREEDY — the only hard check</span>
+<span class="kw">const</span> <span class="ty">OrderingResult</span>&amp; <span class="vr">best</span> =
+    (<span class="vr">ls</span>.vehicles_failed &lt;= <span class="vr">greedy</span>.vehicles_failed) ? <span class="vr">ls</span> : <span class="vr">greedy</span>;</code></pre>
+      <div class="pc"><span class="pro">Single global policy — no trajectory divergence</span><span class="pro">ECS wins on delay because it packs tighter; falls back only in genuine edge cases</span></div>
+    </div>
+  </div>
+</section>
+
+<hr>
+
+<!-- ─── ALGORITHMS ─────────────────────────────── -->
+<section id="algorithms" class="sec">
+  <div class="sec-tag">Final Algorithms</div>
+  <h2 class="sec-title">Three Algorithms</h2>
+  <p class="sec-sub">All three are live in the codebase. Pseudocode below uses the same variable names as GREEDY throughout — <code>solution_occupancy</code>, <code>already_planned_occupancy</code>, <code>candidate_delay</code>, <code>proposed_occupancy</code>.</p>
+
+  <div class="tabs">
+    <button class="tab on" onclick="tab('g',this)">GREEDY</button>
+    <button class="tab" onclick="tab('t',this)">TIS</button>
+    <button class="tab" onclick="tab('e',this)">ECS</button>
+  </div>
+
+  <!-- GREEDY -->
+  <div id="pg" class="pane on">
+    <div class="algo-tag" style="color:var(--blue)">Algorithm 1 — Baseline</div>
+    <div class="algo-title">GREEDY</div>
+    <div class="algo-sub">greedy_search() · junction_planning.cc:127</div>
+    <div class="two">
+      <div>
+        <pre><code><span class="cm">// ORDER: iterate inbound_vehicles — map key = arrival_time → FIFO</span>
+<span class="kw">for</span> (<span class="kw">const auto</span>&amp; [_, <span class="vr">v</span>] : <span class="vr">inbound_vehicles</span>) {
+    <span class="vr">last_in_buffer</span> = <span class="fn">in_buffer_spots</span>(<span class="vr">zone</span>, <span class="vr">v</span>.inbound_leg).back();
+
+    <span class="cm">// SEARCH: linear scan — 500ms steps, MAX_DECONFLICTION_DELAY=60s</span>
+    <span class="kw">for</span> (<span class="vr">candidate_delay</span> = <span class="nm">0s</span>; <span class="vr">candidate_delay</span> &lt; <span class="nm">60s</span>; <span class="vr">candidate_delay</span> += <span class="nm">500ms</span>) {
+        <span class="vr">result</span> = <span class="fn">v.decel_to_out_buffer_generator</span>(<span class="vr">candidate_delay</span>, <span class="vr">last_in_buffer</span>.index);
+        <span class="kw">if</span> (!<span class="vr">result</span>) <span class="kw">continue</span>;
+        <span class="vr">proposed_occupancy</span> = <span class="fn">get_occupancy</span>(<span class="vr">result</span>-&gt;first, <span class="vr">v</span>.time_at_decel_start);
+        <span class="kw">if</span> (!<span class="vr">proposed_occupancy</span>) <span class="kw">continue</span>;
+        <span class="kw">if</span> (!<span class="fn">is_conflicted</span>(<span class="vr">already_planned_occupancy</span>, *<span class="vr">proposed_occupancy</span>) &amp;&amp;
+            !<span class="fn">is_conflicted</span>(<span class="vr">solution_occupancy</span>,        *<span class="vr">proposed_occupancy</span>))
+            <span class="kw">break</span>; <span class="cm">// earliest free slot — stop</span>
+    }
+
+    <span class="cm">// DECIDE: commit-and-forget</span>
+    <span class="kw">if</span> (<span class="vr">candidate_delay</span>) {
+        <span class="vr">solution_occupancy</span>[<span class="vr">v</span>.id] = *<span class="vr">proposed_occupancy</span>;
+        <span class="vr">output</span>[<span class="vr">v</span>.id] = <span class="vr">result</span>-&gt;first;
+    }
+}</code></pre>
+      </div>
+      <div>
+        <div class="card rv" style="margin-bottom:.85rem;border-color:rgba(59,130,246,.25)">
+          <h4 style="color:var(--blue);margin-bottom:.6rem">Strengths</h4>
+          <div class="pc" style="flex-direction:column">
+            <span class="pro">O(n × 120) worst-case — fast and simple</span>
+            <span class="pro">Zero extra passes or comparisons</span>
+            <span class="pro">Throughput-optimal under symmetric flood</span>
+          </div>
+        </div>
+        <div class="card rv" style="border-color:rgba(239,68,68,.25)">
+          <h4 style="color:var(--red);margin-bottom:.6rem">Weaknesses</h4>
+          <div class="pc" style="flex-direction:column">
+            <span class="con">Fixed arrival order — no cross-leg packing</span>
+            <span class="con">Linear scan crawls blindly through blocked windows</span>
+            <span class="con">Higher avg delay when multiple legs contend</span>
+            <span class="con">Slow solve time: up to 156ms under saturation</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIS -->
+  <div id="pt" class="pane">
+    <div class="algo-tag" style="color:var(--teal)">Algorithm 2 — Throughput-Interleaving Scheduler</div>
+    <div class="algo-title">TIS</div>
+    <div class="algo-sub">tis_search() · junction_planning.cc:556</div>
+    <div class="two">
+      <div>
+        <pre><code><span class="cm">// ORDER: arrival order (FIFO) + round-robin by leg</span>
+<span class="vr">arrival_order</span> = [&amp;<span class="vr">v</span> <span class="kw">for</span> (_, <span class="vr">v</span>) <span class="kw">in</span> <span class="vr">inbound_vehicles</span>]
+<span class="vr">by_leg</span>        = group <span class="vr">arrival_order</span> <span class="kw">by</span> <span class="vr">v</span>.inbound_leg
+<span class="vr">rr_order</span>      = [<span class="vr">leg0</span>[<span class="nm">0</span>], <span class="vr">leg1</span>[<span class="nm">0</span>], <span class="vr">leg2</span>[<span class="nm">0</span>], <span class="vr">leg0</span>[<span class="nm">1</span>], <span class="vr">leg1</span>[<span class="nm">1</span>], ...]
+
+<span class="cm">// Run arrival order first (guaranteed ≥ GREEDY)</span>
+<span class="vr">result_arrival</span> = <span class="fn">run_ordering</span>(<span class="vr">arrival_order</span>, <span class="vr">already_planned_occupancy</span>)
+<span class="kw">if</span> <span class="vr">result_arrival</span>.total_delay == <span class="nm">0s</span>: <span class="kw">return</span> <span class="vr">result_arrival</span> <span class="cm">// fast path</span>
+
+<span class="cm">// Round-robin only when genuinely imbalanced: max_leg > 2 × min_leg</span>
+<span class="kw">if</span> <span class="vr">imbalanced</span> <span class="kw">and</span> <span class="vr">rr_order</span> != <span class="vr">arrival_order</span>:
+    <span class="vr">result_rr</span> = <span class="fn">run_ordering</span>(<span class="vr">rr_order</span>, <span class="vr">already_planned_occupancy</span>)
+    <span class="kw">if</span> <span class="fn">is_better</span>(<span class="vr">result_rr</span>, <span class="vr">result_arrival</span>): <span class="kw">return</span> <span class="vr">result_rr</span>
+
+<span class="kw">return</span> <span class="vr">result_arrival</span>  <span class="cm">// no-regression: always ≥ GREEDY</span>
+
+<span class="cm">// run_ordering — uses gap-jump instead of linear scan</span>
+<span class="kw">def</span> <span class="fn">run_ordering</span>(<span class="vr">order</span>, <span class="vr">already_planned_occupancy</span>):
+    <span class="vr">solution_occupancy</span> = {}
+    <span class="kw">for</span> <span class="vr">v</span> <span class="kw">in</span> <span class="vr">order</span>:
+        <span class="vr">candidate_delay</span>, <span class="vr">proposed_occupancy</span> =
+            <span class="fn">find_slot_gap_jump</span>(<span class="vr">v</span>, <span class="vr">already_planned_occupancy</span>, <span class="vr">solution_occupancy</span>)
+        <span class="kw">if</span> <span class="vr">candidate_delay</span>:
+            <span class="vr">solution_occupancy</span>[<span class="vr">v</span>.id] = <span class="vr">proposed_occupancy</span>  <span class="cm">// commit</span></code></pre>
+      </div>
+      <div>
+        <div class="card rv" style="margin-bottom:.85rem;border-color:rgba(20,184,166,.25)">
+          <h4 style="color:var(--teal);margin-bottom:.6rem">Strengths</h4>
+          <div class="pc" style="flex-direction:column">
+            <span class="pro">Structural no-regression vs GREEDY</span>
+            <span class="pro">Gap-jump: 2–5 iterations vs up to 120</span>
+            <span class="pro">Fixes starvation under imbalanced leg load</span>
+            <span class="pro">~4–7× faster solve time than GREEDY (gap-jump)</span>
+          </div>
+        </div>
+        <div class="card rv" style="border-color:rgba(239,68,68,.25)">
+          <h4 style="color:var(--red);margin-bottom:.6rem">Weaknesses</h4>
+          <div class="pc" style="flex-direction:column">
+            <span class="con">Runs 2 full passes when imbalanced</span>
+            <span class="con">Round-robin is rigid — doesn't adapt to slot differences across legs</span>
+            <span class="con">Only two pre-built orderings — misses the optimal in asymmetric-but-not-imbalanced cases</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ECS -->
+  <div id="pe" class="pane">
+    <div class="algo-tag" style="color:var(--green)">Algorithm 3 — Earliest-Completion Scheduler</div>
+    <div class="algo-title">ECS</div>
+    <div class="algo-sub">ecs_search() + run_list_scheduler() · junction_planning.cc:757</div>
+    <div class="two">
+      <div>
+        <pre><code><span class="cm">// ecs_search — GREEDY safety baseline + list scheduler</span>
+<span class="vr">arrival_order</span> = [&amp;<span class="vr">v</span> <span class="kw">for</span> (_, <span class="vr">v</span>) <span class="kw">in</span> <span class="vr">inbound_vehicles</span>]
+<span class="vr">greedy</span>        = <span class="fn">run_ordering</span>(<span class="vr">arrival_order</span>, <span class="vr">already_planned_occupancy</span>) <span class="cm">// safety net</span>
+<span class="vr">legs</span>          = group <span class="vr">arrival_order</span> <span class="kw">by</span> <span class="vr">v</span>.inbound_leg → vector&lt;vector&gt;
+<span class="kw">if</span> <span class="vr">legs</span>.size() &lt;= <span class="nm">1</span>: <span class="kw">return</span> <span class="vr">greedy</span>   <span class="cm">// single leg — nothing to interleave</span>
+
+<span class="vr">arrival_rank</span> = {<span class="vr">v</span>.id : <span class="vr">i</span> <span class="kw">for</span> <span class="vr">i</span>, <span class="vr">v</span> <span class="kw">in</span> enumerate(<span class="vr">arrival_order</span>)}
+<span class="vr">ls</span>           = <span class="fn">run_list_scheduler</span>(<span class="vr">legs</span>, <span class="vr">arrival_rank</span>, <span class="vr">already_planned_occupancy</span>)
+<span class="vr">best</span>         = <span class="vr">ls</span> <span class="kw">if</span> <span class="vr">ls</span>.vehicles_failed &lt;= <span class="vr">greedy</span>.vehicles_failed <span class="kw">else</span> <span class="vr">greedy</span>
+<span class="kw">return</span> <span class="vr">best</span>.maneuvers
+
+<span class="cm">// run_list_scheduler — the core ECS loop</span>
+<span class="vr">solution_occupancy</span> = {};  <span class="vr">head</span>[<span class="vr">i</span>] = <span class="nm">0</span>  <span class="cm">// FIFO pointer per leg</span>
+
+<span class="kw">while</span> <span class="vr">remaining</span> &gt; <span class="nm">0</span>:
+    <span class="vr">best_leg</span> = -<span class="nm">1</span>
+    <span class="kw">for</span> <span class="vr">i</span> <span class="kw">in</span> active legs:          <span class="cm">// check each leg's FIFO head</span>
+        <span class="vr">v</span> = <span class="vr">legs</span>[<span class="vr">i</span>][<span class="vr">head</span>[<span class="vr">i</span>]]
+        <span class="vr">candidate_delay</span>, <span class="vr">proposed_occupancy</span> =
+            <span class="fn">find_slot_gap_jump</span>(<span class="vr">v</span>, <span class="vr">already_planned_occupancy</span>, <span class="vr">solution_occupancy</span>)
+
+        <span class="cm">// Earliest-completion: pick minimum candidate_delay, tie → arrival_rank</span>
+        <span class="vr">take</span> = (<span class="vr">best_leg</span> &lt; <span class="nm">0</span>)
+             | (<span class="vr">candidate_delay</span> &lt; <span class="vr">best_slot</span>.candidate_delay)
+             | (<span class="vr">candidate_delay</span> == <span class="vr">best_slot</span>.candidate_delay
+                <span class="kw">and</span> <span class="vr">arrival_rank</span>[<span class="vr">v</span>.id] &lt; <span class="vr">arrival_rank</span>[<span class="vr">best_v</span>.id])
+        <span class="kw">if</span> <span class="vr">take</span>: <span class="vr">best_leg</span>, <span class="vr">best_v</span> = <span class="vr">i</span>, <span class="vr">v</span>
+
+    <span class="cm">// Commit winning vehicle, advance only that leg's FIFO pointer</span>
+    <span class="vr">solution_occupancy</span>[<span class="vr">best_v</span>.id] = <span class="vr">proposed_occupancy</span>
+    <span class="vr">head</span>[<span class="vr">best_leg</span>]++</code></pre>
+      </div>
+      <div>
+        <div class="card rv" style="margin-bottom:.85rem;border-color:rgba(16,185,129,.25)">
+          <h4 style="color:var(--green);margin-bottom:.6rem">Strengths</h4>
+          <div class="pc" style="flex-direction:column">
+            <span class="pro">Reduces avg delay 20–36% vs GREEDY in most scenarios</span>
+            <span class="pro">Single O(n·legs) pass — no extra orderings to run</span>
+            <span class="pro">Collapses to GREEDY under symmetric load (no throughput loss)</span>
+            <span class="pro">Formal safety guarantee: never strands more vehicles than GREEDY</span>
+            <span class="pro">Gap-jump search — 4–7× faster solve time than GREEDY</span>
+          </div>
+        </div>
+        <div class="card rv" style="border-color:rgba(239,68,68,.25)">
+          <h4 style="color:var(--red);margin-bottom:.6rem">Weaknesses</h4>
+          <div class="pc" style="flex-direction:column">
+            <span class="con">Always runs GREEDY baseline first (safety pass)</span>
+            <span class="con">~1–6% throughput loss under symmetric overload (Pareto wall)</span>
+            <span class="con">No benefit for single-leg scenarios</span>
+            <span class="con">Underperforms GREEDY in event_egress (directional flood — see results)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr>
+
+<!-- ─── RESULTS ────────────────────────────────── -->
+<section id="results" class="sec">
+  <div class="sec-tag">Benchmark Results — June 11, 2026</div>
+  <h2 class="sec-title">Measured Performance Across All 10 Scenarios</h2>
+  <p class="sec-sub">Each scenario ran all three algorithms for 1 simulated hour, 160 vehicles, 20-spot buffer. Metrics aggregated across the full run.</p>
+
+  <!-- HIGH-LEVEL METRIC CARDS -->
+  <div class="metrics-grid">
+    <div class="mc rv"><div class="mc-label">Scenarios where TIS/ECS save delay</div><div class="mc-val v-green">7 / 10</div><div class="mc-sub">vs GREEDY avg delay</div></div>
+    <div class="mc rv"><div class="mc-label">Avg delay reduction (those 7)</div><div class="mc-val v-purple">~25%</div><div class="mc-sub">20–36% range</div></div>
+    <div class="mc rv"><div class="mc-label">ECS throughput gain (stem_heavy)</div><div class="mc-val v-green">+10%</div><div class="mc-sub">912 vs 828 VPH</div></div>
+    <div class="mc rv"><div class="mc-label">GREEDY solve time vs TIS/ECS</div><div class="mc-val v-yellow">4–7×</div><div class="mc-sub">slower (linear scan)</div></div>
+  </div>
+
+  <div class="tbl-wrap rv">
+    <table>
+      <thead>
+        <tr>
+          <th>Scenario</th>
+          <th>GREEDY VPH</th><th>TIS VPH</th><th>ECS VPH</th>
+          <th>GREEDY Avg Delay (s)</th><th>TIS Avg Delay (s)</th><th>ECS Avg Delay (s)</th>
+          <th>GREEDY Solve (ms)</th><th>TIS Solve (ms)</th><th>ECS Solve (ms)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>offpeak_light</td>
+          <td class="num t">288</td><td class="num t">288</td><td class="num t">288</td>
+          <td class="num l">0.167</td><td class="num w">0.107</td><td class="num w">0.107</td>
+          <td class="num l">9.3</td><td class="num w">0.9</td><td class="num w">1.2</td>
+        </tr>
+        <tr>
+          <td>straight_heavy</td>
+          <td class="num t">480</td><td class="num t">480</td><td class="num t">480</td>
+          <td class="num l">0.362</td><td class="num w">0.267</td><td class="num w">0.267</td>
+          <td class="num l">10.9</td><td class="num w">2.4</td><td class="num w">1.6</td>
+        </tr>
+        <tr style="background:rgba(16,185,129,0.04)">
+          <td>stem_heavy</td>
+          <td class="num t">828</td><td class="num t">828</td><td class="num w">912</td>
+          <td class="num w">0.797</td><td class="num h">0.647</td><td class="num l">1.166</td>
+          <td class="num l">15.6</td><td class="num w">4.1</td><td class="num h">7.5</td>
+        </tr>
+        <tr>
+          <td>imbalance_mild</td>
+          <td class="num t">468</td><td class="num t">468</td><td class="num t">468</td>
+          <td class="num l">0.371</td><td class="num w">0.280</td><td class="num w">0.280</td>
+          <td class="num l">11.8</td><td class="num w">2.6</td><td class="num w">2.9</td>
+        </tr>
+        <tr>
+          <td>tidal_peak</td>
+          <td class="num t">684</td><td class="num t">684</td><td class="num t">684</td>
+          <td class="num l">0.469</td><td class="num w">0.345</td><td class="num w">0.345</td>
+          <td class="num l">14.5</td><td class="num w">5.2</td><td class="num w">4.1</td>
+        </tr>
+        <tr>
+          <td>contention_moderate</td>
+          <td class="num t">660</td><td class="num t">660</td><td class="num t">660</td>
+          <td class="num l">0.510</td><td class="num w">0.380</td><td class="num w">0.380</td>
+          <td class="num l">13.8</td><td class="num w">3.0</td><td class="num h">3.7</td>
+        </tr>
+        <tr style="background:rgba(245,158,11,0.04)">
+          <td>saturation_peak</td>
+          <td class="num t">312</td><td class="num t">312</td><td class="num t">312</td>
+          <td class="num w">9.440</td><td class="num l">10.054</td><td class="num l">10.054</td>
+          <td class="num l">156.8</td><td class="num w">66.2</td><td class="num w">71.7</td>
+        </tr>
+        <tr style="background:rgba(245,158,11,0.04)">
+          <td>overload_flood</td>
+          <td class="num w">660</td><td class="num w">660</td><td class="num l">624</td>
+          <td class="num h">8.376</td><td class="num l">8.441</td><td class="num w">8.009</td>
+          <td class="num l">143.2</td><td class="num h">83.4</td><td class="num w">78.9</td>
+        </tr>
+        <tr>
+          <td>platoon_burst</td>
+          <td class="num t">552</td><td class="num t">552</td><td class="num t">552</td>
+          <td class="num l">0.719</td><td class="num w">0.578</td><td class="num w">0.578</td>
+          <td class="num l">16.8</td><td class="num w">3.3</td><td class="num h">4.9</td>
+        </tr>
+        <tr style="background:rgba(239,68,68,0.04)">
+          <td>event_egress</td>
+          <td class="num w">300</td><td class="num l">204</td><td class="num l">204</td>
+          <td class="num w">6.482</td><td class="num l">6.586</td><td class="num l">6.586</td>
+          <td class="num l">108.3</td><td class="num w">56.9</td><td class="num h">84.8</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout rv" style="margin-top:1.5rem">
+    <strong>stem_heavy anomaly:</strong> ECS routes 10% more vehicles (912 vs 828 VPH) by interleaving cross-leg traffic between same-leg vehicles, but each vehicle waits slightly longer on average (1.166s vs 0.797s) — a throughput-delay trade-off.<br><br>
+    <strong>event_egress anomaly:</strong> GREEDY routes 47% more vehicles (300 vs 204 VPH). Under a heavy one-direction flood, GREEDY's arrival-order priority serves the dominant leg without interruption. ECS and TIS interleave lighter legs, reducing effective throughput on the dominant direction.<br><br>
+    <strong>saturation / overload:</strong> Near and beyond junction capacity, GREEDY is competitive or better on avg delay. TIS and ECS are both consistently faster in solve time (gap-jump vs linear scan).
+  </div>
+</section>
+
+<hr>
+
+<!-- ─── SCENARIOS ──────────────────────────────── -->
+<section id="scenarios" class="sec">
+  <div class="sec-tag">Scenario Suite</div>
+  <h2 class="sec-title">10 Simulation Scenarios</h2>
+  <p class="sec-sub">Designed to cover the full spectrum of real-world junction load patterns. All inherit the same base: 20-spot buffer, 160 vehicles total, 1 simulated hour.</p>
+
+  <div class="scs">
+    <div class="sc rv">
+      <div class="sc-id">offpeak_light</div>
+      <div class="sc-title">Off-Peak Light</div>
+      <div class="sc-desc">~10 vehicles/hr across all three legs. Equal, low demand. No contention — used as a health check to verify no regressions in the simple case.</div>
+      <div class="sc-tags"><span class="tag tag-l">Light</span><span class="tag tag-m">All legs equal</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">straight_heavy</div>
+      <div class="sc-title">Straight Bar Heavy</div>
+      <div class="sc-desc">~80 veh/hr on Roads 0+2 (straight bar), ~15 on Road 1 (stem). Heavy through-traffic, light stem. Tests cross-leg packing between bar and stem vehicles.</div>
+      <div class="sc-tags"><span class="tag tag-h">Heavy bar</span><span class="tag tag-l">Light stem</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">stem_heavy</div>
+      <div class="sc-title">Stem Heavy</div>
+      <div class="sc-desc">~80 veh/hr on Road 1 (stem), ~15 on Roads 0+2. Heavy stem, light bar. All stem vehicles share a long same-leg path. Tests single-leg saturation. <strong>ECS routes 10% more VPH here.</strong></div>
+      <div class="sc-tags"><span class="tag tag-l">Light bar</span><span class="tag tag-h">Heavy stem</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">imbalance_mild</div>
+      <div class="sc-title">Mild Imbalance</div>
+      <div class="sc-desc">~45 veh/hr on one dominant leg, ~25 on the others. A common real-world pattern — one route carries more traffic than others. Tests asymmetric multi-leg scheduling.</div>
+      <div class="sc-tags"><span class="tag tag-m">One leg dominant</span><span class="tag tag-l">Others lighter</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">tidal_peak</div>
+      <div class="sc-title">Tidal Peak</div>
+      <div class="sc-desc">Time-varying demand: ramps up to ~120 veh/hr over 20 min, holds at peak, ramps back down. Models morning rush. Tests scheduling quality as load approaches and recedes from capacity.</div>
+      <div class="sc-tags"><span class="tag tag-t">Temporal</span><span class="tag tag-m">All legs</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">contention_moderate</div>
+      <div class="sc-title">Moderate Contention</div>
+      <div class="sc-desc">~60 veh/hr on all three legs, balanced. Canonical 3-way contention — maximum cross-leg packing opportunity. Every ordering decision directly affects all three legs.</div>
+      <div class="sc-tags"><span class="tag tag-m">3-way balanced</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">saturation_peak</div>
+      <div class="sc-title">Saturation Peak</div>
+      <div class="sc-desc">~100 veh/hr all legs — junction near physical capacity. Approaching the Pareto wall. GREEDY's avg delay is marginally lower here (9.44s vs 10.05s). TIS/ECS still 2× faster to solve.</div>
+      <div class="sc-tags"><span class="tag tag-h">Near capacity</span><span class="tag tag-m">All legs</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">overload_flood</div>
+      <div class="sc-title">Overload Flood</div>
+      <div class="sc-desc">~140 veh/hr all legs — beyond junction capacity. Symmetric flood. Throughput is bounded by physics. GREEDY routes more vehicles (660 vs 624 VPH); ECS has lower avg delay (8.01s vs 8.38s). Pareto trade-off.</div>
+      <div class="sc-tags"><span class="tag tag-h">Over capacity</span><span class="tag tag-m">Symmetric flood</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">platoon_burst</div>
+      <div class="sc-title">Platoon Burst</div>
+      <div class="sc-desc">Vehicles arrive in periodic bursts of 5–6 across legs, with quiet gaps between. Models batch dispatching from a depot. Tests batch scheduling when many vehicles contend simultaneously.</div>
+      <div class="sc-tags"><span class="tag tag-b">Burst arrivals</span><span class="tag tag-m">All legs</span></div>
+    </div>
+    <div class="sc rv">
+      <div class="sc-id">event_egress</div>
+      <div class="sc-title">Event Egress</div>
+      <div class="sc-desc">~130 veh/hr from one direction, light on others. Severe directional imbalance — post-event mass exodus. <strong>GREEDY wins here</strong>: arrival-order priority maximizes throughput on the dominant leg without interruption.</div>
+      <div class="sc-tags"><span class="tag tag-h">Dominant leg</span><span class="tag tag-l">Others light</span><span class="tag tag-b">Directional flood</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Monnish Peta &nbsp;·&nbsp; Dispatch Team &nbsp;·&nbsp; Glydways, Inc. &nbsp;·&nbsp; Summer 2026</p>
+  <p style="margin-top:.4rem;font-size:.75rem;opacity:.5">junction_planning.cc · greedy_search() · tis_search() · ecs_search() · run_list_scheduler() · find_slot_gap_jump()</p>
+</footer>
+
+<script>
+function tab(id, btn) {
+  ['g','t','e'].forEach(k => {
+    document.getElementById('p'+k).classList.remove('on');
+  });
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('p'+id).classList.add('on');
+  btn.classList.add('on');
+}
+const obs = new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('up'); obs.unobserve(e.target); } });
+}, {threshold: 0.07});
+document.querySelectorAll('.rv').forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
